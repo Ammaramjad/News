@@ -111,7 +111,8 @@ const recentArticles = async (payload: PayloadLike) => {
   return result.docs
 }
 
-export const importRssFeeds = async (payload: PayloadLike): Promise<ImportResult> => {
+export const importRssFeeds = async (payloadInput: unknown): Promise<ImportResult> => {
+  const payload = payloadInput as PayloadLike
   const result: ImportResult = {
     created: 0,
     duplicates: [],
@@ -162,13 +163,14 @@ export const importRssFeeds = async (payload: PayloadLike): Promise<ImportResult
           item.isoDate || item.pubDate ? new Date(item.isoDate || item.pubDate || '').toISOString() : new Date().toISOString()
         const summary = stripHtml(item.contentSnippet || item.summary || item.content || item.title)
         const titleSlug = ensureSlug(`${item.title}-${new Date(publishedAt).getTime()}`)
+        const encodedContent = (item as unknown as Record<string, string | undefined>)['content:encoded']
 
         const created = await payload.create<Article>({
           collection: 'articles',
           data: {
             category: generalCategory.id,
-            content: stripHtml(item.content || item['content:encoded'] || summary),
-            externalImageUrl: itemImageUrl(item as Parser.Item & Record<string, unknown>),
+            content: stripHtml(item.content || encodedContent || summary),
+            externalImageUrl: itemImageUrl(item as unknown as Parser.Item & Record<string, unknown>),
             externalUrl: item.link,
             publishedAt,
             slug: titleSlug,
